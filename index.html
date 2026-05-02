@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mega Vocab Master - ฝึกศัพท์ภาษาอังกฤษ</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; }
+        .animate-bounce-short { animation: bounce 1s ease-in-out infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    </style>
+</head>
+<body class="bg-indigo-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // ไอคอนจำลองจาก Lucide (ใช้ SVG แทนเพื่อความง่าย)
+        const Icon = ({ name, className }) => {
+            const icons = {
+                trophy: <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55.47.98.97 1.21C12.23 18.8 13.5 19 14 19c.5 0 1.77-.2 3.03-.79.5-.23.97-.66.97-1.21v-2.34M12 4v10M12 4l-4 4M12 4l4 4" />,
+                flame: <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.3-2.35.8-3.45 1.1 2.1 2.2 3.45 3.7 3.45z" />,
+                zap: <path d="M13 2 L3 14 L12 14 L11 22 L21 10 L12 10 L13 2 Z" />
+            };
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name]}
+                </svg>
+            );
+        };
+
+        const VOCAB_DATA = {
+            "d1": { "Affectionate": "เมตตา/รักใคร่", "adorable": "น่ารัก", "amicable": "เป็นมิตร", "outstanding": "โดดเด่น", "exceptional": "ยอดเยี่ยม", "privileges": "สิทธิพิเศษ", "proposal": "ข้อเสนอ", "approach": "การเข้าหา/แนวทาง", "contributing": "การมีส่วนร่วม", "appreciate": "เห็นคุณค่า", "nutrition": "โภชนาการ", "consumption": "การบริโภค", "refined": "ประณีต/ขัดเกลา", "lessen": "ลดลง", "ample": "เพียงพอ/เหลือเฟือ", "proper": "เหมาะสม", "secluded": "เงียบสงบ", "potential": "ศักยภาพ", "vital": "สำคัญยิ่ง", "arid": "แห้งแล้ง", "vicious": "ดุร้าย", "notion": "ความคิด/ความเชื่อ", "reluctant": "ลังเล", "estimate": "ประมาณการ", "hasty": "รีบร้อน", "reject": "ปฏิเสธ", "adopt": "นำมาใช้", "transmitted": "ส่งผ่าน", "fluently": "คล่องแคล่ว", "cope": "รับมือ", "motivated": "มีแรงจูงใจ", "merchandise": "สินค้า", "established": "ที่ก่อตั้งขึ้น" },
+            "d2": { "nation": "ประเทศ", "journalist": "นักข่าว", "within": "ภายใน", "replica": "หุ่นจำลอง", "withdrawals": "การถอนเงิน", "criticize": "วิจารณ์", "residents": "ผู้อยู่อาศัย", "Excitement": "ความตื่นเต้น", "skittish": "ขี้ตกใจ", "cower": "ตัวสั่น", "intensified": "ทำให้รุนแรงขึ้น", "refused": "ปฏิเสธ", "constantly": "อย่างต่อเนื่อง", "swallow": "กลืน", "morbid": "น่าสยดสยอง", "diagnosed": "ถูกวินิจฉัย", "disorders": "ความผิดปกติ", "interpreting": "การตีความ", "defiance": "การท้าทาย", "curiosity": "ความอยากรู้อยากเห็น", "executive": "ผู้บริหาร", "paralyzed": "เป็นอัมพาต", "choking": "การสำลัก", "Obsessed": "หมกมุ่น", "symptom": "อาการ", "inferred": "สรุปได้ว่า" },
+            "d3": { "anecdote": "เรื่องราวสั้นๆ", "fledgling": "มือใหม่", "branches": "สาขา/กิ่งก้าน", "thus": "ดังนั้น", "declared": "ประกาศ", "miracles": "ปาฏิหาริย์", "bestowed": "มอบให้", "lonesome": "โดดเดี่ยว", "originally": "ดั้งเดิม", "fabrication": "การปั้นเรื่อง", "subsequent": "ตามมา", "interpret": "ตีความ", "gradually": "ค่อยเป็นค่อยไป", "gestures": "ท่าทาง", "shame": "ความอับอาย", "coincidences": "ความบังเอิญ", "convince": "โน้มน้าว", "obviously": "อย่างเห็นได้ชัด", "meddling": "การเข้าไปยุ่ง", "flatter": "ประจบ", "convenient": "สะดวก", "pawn": "ตัวจำนำ/เบี้ย", "colleagues": "เพื่อนร่วมงาน", "secretive": "มีความลับ", "impression": "ความประทับใจ", "pseudonym": "นามแฝง", "virtue": "คุณงามความดี", "enchanting": "มีเสน่ห์", "rumor": "ข่าวลือ", "refute": "คัดค้าน", "tragedy": "โศกนาฏกรรม", "speculation": "การคาดเดา", "interfere": "ก้าวก่าย", "futile": "ไร้ประโยชน์", "enhance": "ทำให้ดีขึ้น" },
+            "d4": { "emerges": "ปรากฏออกมา", "seemingly": "ดูเหมือนว่า", "condemned": "ถูกประนาม", "invisible": "ล่องหน", "possession": "การครอบครอง", "consequently": "ดังนั้น", "ripened": "สุกงอม", "propagated": "เผยแพร่", "underdeveloped": "ด้อยพัฒนา", "naked eye": "ตาเปล่า", "devious": "คดโกง", "stacked": "ที่ซ้อนกัน", "Burst": "ระเบิดออก", "coast": "ชายฝั่ง", "forbidden": "ต้องห้าม", "hereditary": "ทางพันธุกรรม", "devised": "ประดิษฐ์ขึ้น", "secure": "ปลอดภัย", "tireless": "ไม่เหน็ดเหนื่อย", "accomplished": "ที่ประสบความสำเร็จ" },
+            "d5": { "demonstrate": "สาธิต/แสดง", "Diplomatic": "ทางการทูต", "Perception": "การรับรู้", "heritage": "มรดก", "describes": "อธิบาย", "pension": "เงินบำนาญ", "Wholly": "โดยสิ้นเชิง", "spectacular": "น่าตื่นตาตื่นใจ", "procrastinating": "ผลัดวันประกันพรุ่ง", "particular": "เฉพาะเจาะจง", "plea": "คำขอร้อง", "enthusiastic": "กระตือรือร้น", "anticipate": "คาดหวัง", "forecast": "พยากรณ์", "predict": "ทำนาย", "imply": "บอกเป็นนัย", "attentive": "เอาใจใส่" },
+            "d6": { "elective": "วิชาเลือก", "trousers": "กางเกงขายาว", "loan": "เงินกู้", "caution": "ความระมัดระวัง", "manufactured": "ถูกผลิตขึ้น", "unrestrained": "ไม่มีการยับยั้ง", "restrained": "ถูกยับยั้ง", "expand": "ขยาย", "factual": "ตามข้อเท็จจริง", "sensible": "มีเหตุผล", "advent": "การมาถึง", "excessive": "มากเกินไป", "arrival": "การมาถึง", "commencement": "การเริ่มต้น", "elegance": "ความสง่างาม", "prudence": "ความรอบคอบ", "eloquence": "มีวาทศิลป์", "equivalent": "เท่ากัน", "preserve": "อนุรักษ์", "prevent": "ป้องกัน", "spread": "แพร่กระจาย", "election": "การเลือกตั้ง", "comparable": "เปรียบเทียบได้", "Ensure": "ทำให้มั่นใจ" },
+            "d7": { "short": "สั้น", "praise": "ยกย่อง", "breathing": "การหายใจ", "determination": "ความมุ่งมั่น", "discipline": "ระเบียบวินัย", "Evident": "ชัดเจน", "instance": "ตัวอย่าง", "divided": "แบ่งออก", "spoiling": "การตามใจจนเสีย", "accustomed": "คุ้นเคย", "veterinarian": "สัตวแพทย์", "diagnosis": "การวินิจฉัย", "diabetes": "โรคเบาหวาน", "ecological": "ทางนิเวศวิทยา", "Concentrate": "จดจ่อ", "documented": "ถูกบันทึกไว้", "alteration": "การเปลี่ยนแปลง", "combustion": "การเผาไหม้", "substantial": "มากมาย", "component": "ส่วนประกอบ", "diversity": "ความหลากหลาย", "emissions": "การปล่อยก๊าซ", "profound": "ลึกซึ้ง", "compulsory": "เป็นการบังคับ" },
+            "d8": { "reveal": "เผย", "typically": "โดยปกติ", "conscious": "ที่มีสติ", "shelter": "ที่พักพิง", "charitable": "ใจบุญ", "moved": "ประทับใจ", "separate": "แยกจากกัน", "Turmoil": "ความโกลาหล", "Economic": "เศรษฐกิจ", "Economical": "ประหยัด", "Rally": "การชุมนุม", "bleeding": "เลือดออก", "clotting": "การแข็งตัวของเลือด", "prolong": "ยืดเวลา", "lethal": "ถึงตาย", "chronic": "เรื้อรัง", "cure": "การรักษา", "inherits": "สืบทอดมรดก", "defective": "มีข้อบกพร่อง", "severity": "ความรุนแรง", "mild": "เบาบาง", "moderate": "ปานกลาง", "exceeded": "เกินกว่า", "Emit": "ปล่อยออกมา", "narrate": "บรรยาย", "exhibit": "จัดแสดง", "inhabit": "อยู่อาศัย", "dwell": "พำนัก", "reside": "อาศัย", "construction": "การก่อสร้าง" },
+            "d9": { "competition": "การแข่งขัน", "statement": "คำแถลง", "notorious": "ฉาวโฉ่", "pesticide": "ยาฆ่าแมลง", "persistence": "ความพากเพียร", "extinction": "การสูญพันธุ์", "Elaborate": "ละเอียดละออ", "encouraging": "ที่ให้กำลังใจ", "bald": "ล้าน", "intact": "คงสภาพเดิม", "evaporate": "ระเหย", "contamination": "การปนเปื้อน", "disrupt": "ทำให้รบกวน", "phase out": "ค่อยๆ ยกเลิก", "treaty": "สนธิสัญญา", "manipulative": "ซึ่งบงการ", "trivial": "เล็กน้อย", "menace": "ภัยคุกคาม", "threat": "การข่มขู่", "enacted": "ตรากฎหมาย", "incident": "เหตุการณ์", "grander": "ยิ่งใหญ่ขึ้น", "condense": "ทำให้ควบแน่น", "globe": "โลก", "gather": "รวบรวม", "saturated": "อิ่มตัว", "invention": "สิ่งประดิษฐ์", "Sublime": "ล้ำเลิศ" },
+            "d10": { "rearrange": "จัดแจงใหม่", "chubby": "จ้ำม่ำ", "stout": "อ้วนเตี้ย", "obese": "อ้วนมาก", "meager": "ขาดแคลน", "merciful": "ที่มีเมตตา", "savage": "โหดร้าย", "benevolent": "เมตตา", "compassionate": "เห็นอกเห็นใจ", "vulnerable": "อ่อนแอ", "immune": "มีภูมิคุ้มกัน", "susceptible": "หวั่นไหวง่าย", "supposition": "ข้อสันนิษฐาน", "presumption": "การทึกทัก", "contingency": "เหตุบังเอิญ", "rage": "โกรธแค้น", "felicity": "ความสุขล้น", "industrious": "ขยัน", "idle": "เกียจคร้าน", "impartial": "เป็นธรรม", "biased": "ลำเอียง", "austere": "เคร่งครัด", "hospitable": "มีน้ำใจ", "strict": "เข้มงวด", "gauntlet": "ถุงมือป้องกัน", "crumb": "เศษขนมปัง", "splinter": "เสี้ยน", "temptation": "การล่อลวง", "diffusion": "การแพร่กระจาย", "behave": "ประพฤติตน", "improvise": "ด้นสด", "frustrated": "หงุดหงิด", "filthy": "สกปรก", "hygienic": "ถูกสุขลักษณะ", "reservoir": "อ่างเก็บน้ำ", "ventilate": "ระบายอากาศ", "capable": "มีความสามารถ", "predated": "มีมาก่อน", "Opportunity": "โอกาส", "complicated": "ซับซ้อน", "basin": "อ่าง", "A dam": "เขื่อน", "Crawl": "คลาน", "Attic": "ห้องใต้หลังคา", "steadily": "อย่างสม่ำเสมอ", "Render": "ทำให้เป็น" }
+        };
+
+        function App() {
+            const [selectedDays, setSelectedDays] = useState(["d7", "d8", "d9", "d10"]);
+            const [currentWord, setCurrentWord] = useState(null);
+            const [options, setOptions] = useState([]);
+            const [score, setScore] = useState(0);
+            const [streak, setStreak] = useState(0);
+            const [bestStreak, setBestStreak] = useState(0);
+            const [answered, setAnswered] = useState(false);
+            const [lastResult, setLastResult] = useState(null);
+
+            const allTranslations = useMemo(() => {
+                return Object.values(VOCAB_DATA).flatMap(day => Object.values(day));
+            }, []);
+
+            const activeVocab = useMemo(() => {
+                let combined = {};
+                selectedDays.forEach(day => { combined = { ...combined, ...VOCAB_DATA[day] }; });
+                return combined;
+            }, [selectedDays]);
+
+            const generateQuestion = () => {
+                const words = Object.keys(activeVocab);
+                if (words.length === 0) return;
+                const word = words[Math.floor(Math.random() * words.length)];
+                const correct = activeVocab[word];
+                let distractorPool = allTranslations.filter(t => t !== correct);
+                let wrong = [];
+                while (wrong.length < 3) {
+                    const r = distractorPool[Math.floor(Math.random() * distractorPool.length)];
+                    if (!wrong.includes(r)) wrong.push(r);
+                }
+                setOptions([...wrong, correct].sort(() => Math.random() - 0.5));
+                setCurrentWord(word);
+                setAnswered(false);
+                setLastResult(null);
+            };
+
+            useEffect(() => { generateQuestion(); }, [activeVocab]);
+
+            const handleAnswer = (choice) => {
+                if (answered) return;
+                setAnswered(true);
+                const isCorrect = choice === activeVocab[currentWord];
+                if (isCorrect) {
+                    setLastResult('correct');
+                    setScore(s => s + 10 + (streak * 2));
+                    setStreak(s => s + 1);
+                    if (streak + 1 > bestStreak) setBestStreak(streak + 1);
+                } else {
+                    setLastResult('wrong');
+                    setStreak(0);
+                }
+                setTimeout(generateQuestion, 1500);
+            };
+
+            const toggleDay = (day) => {
+                setSelectedDays(prev => 
+                    prev.includes(day) ? (prev.length > 1 ? prev.filter(d => d !== day) : prev) : [...prev, day]
+                );
+            };
+
+            if (!currentWord) return <div className="h-screen flex items-center justify-center font-bold text-indigo-500">กำลังโหลดคำศัพท์...</div>;
+
+            return (
+                <div className="min-h-screen flex flex-col items-center p-4">
+                    <div className="w-full max-w-xl mb-6">
+                        <div className="bg-white p-6 rounded-3xl shadow-lg border border-indigo-100 flex justify-between items-center mb-4">
+                            <div>
+                                <h1 className="text-2xl font-black text-indigo-600 flex items-center gap-2">Mega Vocab Master</h1>
+                                <p className="text-xs text-slate-400 font-bold">คลังศัพท์: {Object.keys(activeVocab).length} คำ</p>
+                            </div>
+                            <div className="text-right">
+                                <div className={`flex items-center gap-1 justify-end font-black text-2xl ${streak > 0 ? 'text-orange-500' : 'text-slate-300'}`}>
+                                    <Icon name="flame" className={`w-6 h-6 ${streak > 0 ? 'animate-bounce-short' : ''}`} />
+                                    {streak}
+                                </div>
+                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Streak</p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 mb-4">
+                            <div className="bg-indigo-600 p-4 rounded-2xl text-white shadow-md">
+                                <div className="text-[10px] uppercase font-bold opacity-70">Total Score</div>
+                                <div className="text-2xl font-black">{score}</div>
+                            </div>
+                            <div className="bg-white p-4 rounded-2xl border border-indigo-100 shadow-sm text-slate-700">
+                                <div className="text-[10px] uppercase font-bold text-slate-400">Best Streak</div>
+                                <div className="text-2xl font-black">{bestStreak}</div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 justify-center bg-white/50 p-3 rounded-2xl mb-6">
+                            {Object.keys(VOCAB_DATA).map(day => (
+                                <button key={day} onClick={() => toggleDay(day)}
+                                    className={`px-3 py-1.5 rounded-xl text-[10px] font-black transition-all border-2 ${selectedDays.includes(day) ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-indigo-100 text-indigo-300 opacity-60'}`}>
+                                    {day.toUpperCase()}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="w-full max-w-xl bg-white rounded-[3rem] shadow-2xl border border-white overflow-hidden">
+                        <div className="p-10 md:p-14 text-center">
+                            <h2 className="text-5xl md:text-6xl font-black text-slate-800 mb-12 tracking-tight break-words">{currentWord}</h2>
+                            <div className="grid gap-3">
+                                {options.map((option, i) => {
+                                    const isCorrect = option === activeVocab[currentWord];
+                                    let btn = "bg-white border-slate-100 text-slate-700 hover:border-indigo-400 active:scale-95";
+                                    if (answered) {
+                                        if (isCorrect) btn = "bg-green-100 border-green-500 text-green-700 scale-105";
+                                        else btn = "bg-white border-slate-50 text-slate-200 scale-95 opacity-50";
+                                    }
+                                    return (
+                                        <button key={i} disabled={answered} onClick={() => handleAnswer(option)}
+                                            className={`p-5 text-left text-lg font-bold rounded-2xl border-2 transition-all duration-300 ${btn}`}>
+                                            {option}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                        <div className="bg-slate-50 p-6 flex justify-center items-center border-t border-slate-100 min-h-[90px]">
+                            {lastResult === 'correct' && <div className="text-green-600 font-black text-xl animate-pulse flex items-center gap-2"><Icon name="zap" className="w-6 h-6 fill-green-600" /> EXCELLENT!</div>}
+                            {lastResult === 'wrong' && <div className="text-red-500 font-bold text-center"><div className="text-xs uppercase">Incorrect</div><div className="text-lg">เฉลย: {activeVocab[currentWord]}</div></div>}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
